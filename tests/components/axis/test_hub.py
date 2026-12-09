@@ -109,6 +109,17 @@ async def test_device_support_mqtt_low_privilege(mqtt_mock: MqttMockHAClient) ->
     assert mqtt_call not in mqtt_mock.async_subscribe.call_args_list
 
 
+@pytest.mark.parametrize("api_discovery_items", [API_DISCOVERY_MQTT])
+@pytest.mark.parametrize("mqtt_event_topic_filter", ["axis:AirQualityMonitor/Metadata"])
+@pytest.mark.usefixtures("config_entry_setup")
+async def test_device_mqtt_not_publishing_all_events(
+    mqtt_mock: MqttMockHAClient,
+) -> None:
+    """Keep the event stream when MQTT does not publish all events."""
+    mqtt_call = call(f"axis/{MAC}/#", mock.ANY, 0, "utf-8", ANY)
+    assert mqtt_call not in mqtt_mock.async_subscribe.call_args_list
+
+
 async def test_update_address(
     hass: HomeAssistant,
     config_entry_setup: MockConfigEntry,

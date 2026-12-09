@@ -46,6 +46,7 @@ from .const import (
     PTZ_RESPONSE,
     STREAM_PROFILES_RESPONSE,
     VIEW_AREAS_RESPONSE,
+    mqtt_event_publication_response,
 )
 
 type ConfigEntryFactoryType = Callable[[], Coroutine[Any, Any, MockConfigEntry]]
@@ -148,6 +149,7 @@ def fixture_request(
     param_properties_status_code: int,
     param_ports_payload: str,
     mqtt_status_code: int,
+    mqtt_event_topic_filter: str,
     basic_auth_challenge: bool,
 ) -> Callable[[str], None]:
     """Mock default Vapix requests responses."""
@@ -220,6 +222,10 @@ def fixture_request(
             _url_pattern("/axis-cgi/mqtt/client.cgi"),
             json=MQTT_CLIENT_RESPONSE,
             status=mqtt_status_code,
+        )
+        aioclient_mock.post(
+            _url_pattern("/axis-cgi/mqtt/event.cgi"),
+            json=mqtt_event_publication_response(mqtt_event_topic_filter),
         )
         aioclient_mock.post(
             _url_pattern("/axis-cgi/streamprofile.cgi"),
@@ -322,6 +328,12 @@ def fixture_param_properties_status_code() -> int:
 def basic_auth_challenge() -> bool:
     """Whether the VAPIX mock challenges once with Basic authentication."""
     return False
+
+
+@pytest.fixture(name="mqtt_event_topic_filter")
+def fixture_mqtt_event_topic_filter() -> str:
+    """Topic filter of the events published over MQTT."""
+    return "//."
 
 
 @pytest.fixture(name="mqtt_status_code")

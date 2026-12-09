@@ -147,6 +147,25 @@ MQTT_CLIENT_RESPONSE = {
 }
 
 
+def mqtt_event_publication_response(topic_filter: str) -> dict:
+    """Return an MQTT event publication response with one topic filter."""
+    return {
+        "method": "getEventPublicationConfig",
+        "apiVersion": "1.0",
+        "context": CONTEXT,
+        "data": {
+            "eventPublicationConfig": {
+                "topicPrefix": "default",
+                "customTopicPrefix": "",
+                "appendEventTopic": True,
+                "includeTopicNamespaces": True,
+                "includeSerialNumberInPayload": False,
+                "eventFilterList": [{"topicFilter": topic_filter}],
+            }
+        },
+    }
+
+
 PORT_MANAGEMENT_RESPONSE = {
     "apiVersion": "1.0",
     "method": "getPorts",

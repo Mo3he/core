@@ -19,6 +19,8 @@ if TYPE_CHECKING:
 # MQTT is only imported once it is set up, as it is heavy to load
 MQTT_DOMAIN = "mqtt"
 
+ALL_EVENTS_TOPIC_FILTER = "//."
+
 
 class AxisEventSource:
     """Manage connection to event sources from an Axis device."""
@@ -61,18 +63,25 @@ class AxisEventSource:
         """Set up to use MQTT."""
         try:
             status = await self.api.vapix.mqtt.get_client_status()
+            config = await self.api.vapix.mqtt.get_event_publication_config()
         except Unauthorized:
             # This means the user has too low privileges
             return
 
-        if status.status.state == ClientState.ACTIVE:
-            from homeassistant.components import mqtt  # noqa: PLC0415
+        # The event stream is closed once MQTT is used, so all events must be published
+        if status.status.state != ClientState.ACTIVE or not any(
+            event_filter.topic_filter == ALL_EVENTS_TOPIC_FILTER
+            for event_filter in config.event_filter_list or []
+        ):
+            return
 
-            self.config_entry.async_on_unload(
-                await mqtt.async_subscribe(
-                    hass, f"{status.config.device_topic_prefix}/#", self._mqtt_message
-                )
+        from homeassistant.components import mqtt  # noqa: PLC0415
+
+        self.config_entry.async_on_unload(
+            await mqtt.async_subscribe(
+                hass, f"{status.config.device_topic_prefix}/#", self._mqtt_message
             )
+        )
 
     @callback
     def _mqtt_message(self, message: ReceiveMessage) -> None:
